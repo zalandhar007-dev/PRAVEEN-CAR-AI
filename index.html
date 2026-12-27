@@ -1,11 +1,3 @@
-<div style="text-align:center; margin:25px;">
-  <h2>🎙️ PRAVEEN VOICE AI</h2>
-  <button onclick="startVoice()" style="padding:15px 25px;font-size:18px;">
-    🎤 START VOICE
-  </button>
-  <p id="voiceStatus">Voice control ready</p>
-</div>
-
 <script>
 function startVoice() {
   const SpeechRecognition =
@@ -13,24 +5,38 @@ function startVoice() {
 
   if (!SpeechRecognition) {
     document.getElementById("voiceStatus").innerText =
-      "Voice recognition not supported. Try Chrome.";
+      "Please use Google Chrome";
     return;
   }
 
   const recognition = new SpeechRecognition();
   recognition.lang = "en-IN";
-  recognition.onresult = function(event) {
-    const command = event.results[0][0].transcript.toLowerCase();
-    document.getElementById("voiceStatus").innerText =
-      "You said: " + command;
+  recognition.continuous = false;
+  recognition.interimResults = false;
 
-    if (command.includes("lock")) {
-      document.getElementById("voiceStatus").innerText =
-        "LOCK REQUEST SENT (DEMO)";
-    } else if (command.includes("unlock")) {
-      document.getElementById("voiceStatus").innerText =
-        "UNLOCK REQUEST SENT (DEMO)";
+  document.getElementById("voiceStatus").innerText = "Listening...";
+
+  recognition.onresult = function(event) {
+    const command =
+      event.results[0][0].transcript.toLowerCase().trim();
+
+    let message = "Command not recognized: " + command;
+
+    if (command.includes("unlock") ||
+        command.includes("open my car") ||
+        command.includes("unlock the door")) {
+      message = "UNLOCK REQUEST SENT (DEMO)";
+    } 
+    else if (command.includes("lock")) {
+      message = "LOCK REQUEST SENT (DEMO)";
     }
+
+    document.getElementById("voiceStatus").innerText = message;
+  };
+
+  recognition.onerror = function(event) {
+    document.getElementById("voiceStatus").innerText =
+      "Voice error: " + event.error;
   };
 
   recognition.start();
