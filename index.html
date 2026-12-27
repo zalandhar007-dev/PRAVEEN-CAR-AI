@@ -4,54 +4,71 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PRAVEEN CAR AI</title>
+
 <style>
 body {
-  background: #101827;
+  margin: 0;
+  padding: 30px 15px;
+  background: #101820;
   color: white;
   font-family: Arial, sans-serif;
   text-align: center;
-  padding: 25px;
 }
 h1 { color: #00d9ff; }
+h2 { color: #ffffff; }
 button {
-  padding: 15px 25px;
-  margin: 10px;
-  border: 0;
-  border-radius: 10px;
-  font-size: 17px;
+  display: block;
+  width: 90%;
+  max-width: 320px;
+  margin: 18px auto;
+  padding: 17px;
+  border: none;
+  border-radius: 12px;
+  font-size: 18px;
   font-weight: bold;
   cursor: pointer;
 }
 .lock { background: #e53935; color: white; }
 .unlock { background: #16a34a; color: white; }
-.voice { background: #00bcd4; color: black; }
+.voice { background: #00bcd4; color: #001018; }
 #status {
-  margin-top: 25px;
+  margin: 25px auto;
   padding: 15px;
-  background: #263449;
+  max-width: 320px;
+  background: #263746;
   border-radius: 10px;
+  font-size: 17px;
 }
+.small { color: #bbbbbb; font-size: 13px; }
 </style>
 </head>
+
 <body>
 
-<h1>🚘 PRAVEEN CAR AI</h1>
+<h1>PRAVEEN CAR AI</h1>
 <h2>TOYOTA GLANZA G</h2>
 
-<button class="lock" onclick="demo('LOCK')">🔒 LOCK DOORS</button>
-<button class="unlock" onclick="demo('UNLOCK')">🔓 UNLOCK DOORS</button>
+<button class="lock" onclick="lockCar()">🔒 LOCK DOORS</button>
 
-<h2>🎙️ PRAVEEN VOICE AI</h2>
-<button class="voice" onclick="startVoice()">START VOICE</button>
+<button class="unlock" onclick="unlockCar()">🔓 UNLOCK DOORS</button>
 
-<p id="status">PRAVEEN CAR AI READY</p>
+<button class="voice" onclick="startVoice()">🎤 START VOICE</button>
 
-<p>Demo interface — vehicle control not connected.</p>
+<div id="status">System Ready</div>
+
+<p class="small">
+Demo interface only. Not connected to the vehicle.
+</p>
 
 <script>
-function demo(action) {
+function lockCar() {
   document.getElementById("status").innerText =
-    action + " REQUEST SENT (DEMO)";
+    "DEMO: Lock request received";
+}
+
+function unlockCar() {
+  document.getElementById("status").innerText =
+    "DEMO: Unlock request received";
 }
 
 function startVoice() {
@@ -60,37 +77,34 @@ function startVoice() {
 
   if (!SpeechRecognition) {
     document.getElementById("status").innerText =
-      "Please use Google Chrome";
+      "Voice recognition not supported. Try Chrome.";
     return;
   }
 
   const recognition = new SpeechRecognition();
-  recognition.lang = "en-IN";
+  recognition.lang = "en-US";
   recognition.continuous = false;
+  recognition.interimResults = false;
 
-  document.getElementById("status").innerText = "Listening...";
+  document.getElementById("status").innerText =
+    "Listening... Say Lock or Unlock";
 
   recognition.onresult = function(event) {
-    const command =
-      event.results[0][0].transcript.toLowerCase().trim();
-
-    let message;
+    const command = event.results[0][0].transcript.toLowerCase();
 
     if (/\bunlock\b/.test(command)) {
-      message = "UNLOCK REQUEST SENT (DEMO)";
+      unlockCar();
     } else if (/\block\b/.test(command)) {
-      message = "LOCK REQUEST SENT (DEMO)";
+      lockCar();
     } else {
-      message = "Command not recognized";
+      document.getElementById("status").innerText =
+        "Command not recognized: " + command;
     }
-
-    document.getElementById("status").innerText =
-      "Heard: " + command + " | " + message;
   };
 
-  recognition.onerror = function(event) {
+  recognition.onerror = function() {
     document.getElementById("status").innerText =
-      "Voice error: " + event.error;
+      "Voice error. Please try again.";
   };
 
   recognition.start();
@@ -99,3 +113,4 @@ function startVoice() {
 
 </body>
 </html>
+
