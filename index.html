@@ -1,50 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRAVEEN CAR AI</title>
+<style>
+body {
+  background: #101827;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 25px;
+}
+h1 { color: #00d9ff; }
+button {
+  padding: 15px 25px;
+  margin: 10px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+}
+.lock { background: #e53935; color: white; }
+.unlock { background: #16a34a; color: white; }
+.voice { background: #00bcd4; color: black; }
+#status {
+  margin-top: 25px;
+  padding: 15px;
+  background: #263449;
+  border-radius: 10px;
+}
+</style>
+</head>
+<body>
+
+<h1>🚘 PRAVEEN CAR AI</h1>
+<h2>TOYOTA GLANZA G</h2>
+
+<button class="lock" onclick="demo('LOCK')">🔒 LOCK DOORS</button>
+<button class="unlock" onclick="demo('UNLOCK')">🔓 UNLOCK DOORS</button>
+
+<h2>🎙️ PRAVEEN VOICE AI</h2>
+<button class="voice" onclick="startVoice()">START VOICE</button>
+
+<p id="status">PRAVEEN CAR AI READY</p>
+
+<p>Demo interface — vehicle control not connected.</p>
+
 <script>
+function demo(action) {
+  document.getElementById("status").innerText =
+    action + " REQUEST SENT (DEMO)";
+}
+
 function startVoice() {
   const SpeechRecognition =
     window.SpeechRecognition || window.webkitSpeechRecognition;
 
   if (!SpeechRecognition) {
-    document.getElementById("voiceStatus").innerText =
-      "Chrome browser required";
+    document.getElementById("status").innerText =
+      "Please use Google Chrome";
     return;
   }
 
   const recognition = new SpeechRecognition();
   recognition.lang = "en-IN";
   recognition.continuous = false;
-  recognition.interimResults = false;
 
-  document.getElementById("voiceStatus").innerText = "Listening...";
+  document.getElementById("status").innerText = "Listening...";
 
   recognition.onresult = function(event) {
-    const command = event.results[0][0].transcript.toLowerCase().trim();
+    const command =
+      event.results[0][0].transcript.toLowerCase().trim();
 
-    document.getElementById("voiceStatus").innerText =
-      "You said: " + command;
+    let message;
 
-    if (/\bunlock\b/.test(command) ||
-        command.includes("open the door") ||
-        command.includes("open my car")) {
-      document.getElementById("voiceStatus").innerText =
-        "UNLOCK REQUEST SENT (DEMO)";
+    if (/\bunlock\b/.test(command)) {
+      message = "UNLOCK REQUEST SENT (DEMO)";
+    } else if (/\block\b/.test(command)) {
+      message = "LOCK REQUEST SENT (DEMO)";
+    } else {
+      message = "Command not recognized";
     }
-    else if (/\block\b/.test(command)) {
-      document.getElementById("voiceStatus").innerText =
-        "LOCK REQUEST SENT (DEMO)";
-    }
-    else {
-      document.getElementById("voiceStatus").innerText =
-        "Command not recognized: " + command;
-    }
+
+    document.getElementById("status").innerText =
+      "Heard: " + command + " | " + message;
   };
 
   recognition.onerror = function(event) {
-    document.getElementById("voiceStatus").innerText =
-      "Error: " + event.error;
+    document.getElementById("status").innerText =
+      "Voice error: " + event.error;
   };
 
   recognition.start();
 }
 </script>
+
 </body>
 </html>
