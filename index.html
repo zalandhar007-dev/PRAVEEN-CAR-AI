@@ -5,7 +5,7 @@ function startVoice() {
 
   if (!SpeechRecognition) {
     document.getElementById("voiceStatus").innerText =
-      "Please use Google Chrome";
+      "Chrome browser required";
     return;
   }
 
@@ -17,26 +17,30 @@ function startVoice() {
   document.getElementById("voiceStatus").innerText = "Listening...";
 
   recognition.onresult = function(event) {
-    const command =
-      event.results[0][0].transcript.toLowerCase().trim();
+    const command = event.results[0][0].transcript.toLowerCase().trim();
 
-    let message = "Command not recognized: " + command;
+    document.getElementById("voiceStatus").innerText =
+      "You said: " + command;
 
-    if (command.includes("unlock") ||
-        command.includes("open my car") ||
-        command.includes("unlock the door")) {
-      message = "UNLOCK REQUEST SENT (DEMO)";
-    } 
-    else if (command.includes("lock")) {
-      message = "LOCK REQUEST SENT (DEMO)";
+    if (/\bunlock\b/.test(command) ||
+        command.includes("open the door") ||
+        command.includes("open my car")) {
+      document.getElementById("voiceStatus").innerText =
+        "UNLOCK REQUEST SENT (DEMO)";
     }
-
-    document.getElementById("voiceStatus").innerText = message;
+    else if (/\block\b/.test(command)) {
+      document.getElementById("voiceStatus").innerText =
+        "LOCK REQUEST SENT (DEMO)";
+    }
+    else {
+      document.getElementById("voiceStatus").innerText =
+        "Command not recognized: " + command;
+    }
   };
 
   recognition.onerror = function(event) {
     document.getElementById("voiceStatus").innerText =
-      "Voice error: " + event.error;
+      "Error: " + event.error;
   };
 
   recognition.start();
