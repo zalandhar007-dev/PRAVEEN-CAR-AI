@@ -7,67 +7,63 @@
 <title>PRAVEEN CAR AI</title>
 
 <style>
+* { box-sizing: border-box; }
 body {
-  margin:0;
-  padding:25px 15px;
-  background:#101820;
-  color:white;
-  font-family:Arial,sans-serif;
-  text-align:center;
+  margin: 0;
+  padding: 25px 15px;
+  background: #101820;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
 }
-h1 {color:#00d9ff;}
-h2 {color:white;}
+h1 { color: #00d9ff; }
+.panel {
+  max-width: 400px;
+  margin: 20px auto;
+  padding: 18px;
+  background: #263746;
+  border-radius: 12px;
+}
 input {
-  display:block;
-  width:85%;
-  max-width:300px;
-  margin:12px auto;
-  padding:14px;
-  border:0;
-  border-radius:8px;
-  font-size:16px;
+  display: block;
+  width: 100%;
+  margin: 12px auto;
+  padding: 14px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 16px;
 }
 button {
-  display:block;
-  width:90%;
-  max-width:320px;
-  margin:14px auto;
-  padding:15px;
-  border:0;
-  border-radius:10px;
-  font-size:16px;
-  font-weight:bold;
-  cursor:pointer;
+  display: block;
+  width: 100%;
+  margin: 12px auto;
+  padding: 15px;
+  border: 0;
+  border-radius: 9px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
 }
-.primary {background:#00d9ff;color:#001018;}
-.lock {background:#e53935;color:white;}
-.unlock {background:#16a34a;color:white;}
-.voice {background:#00bcd4;color:#001018;}
-.approve {background:#16a34a;color:white;}
-.block {background:#e53935;color:white;}
-.panel {
-  max-width:380px;
-  margin:20px auto;
-  padding:15px;
-  background:#263746;
-  border-radius:12px;
-}
+.primary { background: #00d9ff; color: #001018; }
+.voice { background: #00bcd4; color: #001018; }
+.lock, .block { background: #e53935; color: white; }
+.unlock, .approve { background: #16a34a; color: white; }
+.hidden { display: none !important; }
+.small { color: #bbb; font-size: 13px; }
 #status {
-  margin:20px auto;
-  padding:14px;
-  max-width:340px;
-  background:#263746;
-  border-radius:10px;
-  overflow-wrap:anywhere;
+  max-width: 380px;
+  margin: 18px auto;
+  padding: 14px;
+  background: #263746;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
 }
-.small {color:#bbb;font-size:13px;}
-.hidden {display:none;}
 .userrow {
-  padding:12px;
-  margin:10px 0;
-  background:#182a38;
-  border-radius:8px;
-  overflow-wrap:anywhere;
+  margin: 12px 0;
+  padding: 12px;
+  background: #182a38;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
 }
 </style>
 </head>
@@ -80,18 +76,23 @@ button {
 <div id="authPanel" class="panel">
   <h2>Account Login</h2>
 
-  <input id="email" type="email"
-  placeholder="Enter Gmail ID">
+  <input id="email" type="email" placeholder="Enter Gmail ID"
+  autocomplete="email">
 
   <input id="password" type="password"
-  placeholder="Enter Password">
+  placeholder="Enter Password" autocomplete="current-password">
 
-  <button class="primary" id="loginBtn">LOGIN</button>
-  <button class="voice" id="registerBtn">CREATE ACCOUNT</button>
+  <button class="primary" id="loginBtn" type="button">LOGIN</button>
+  <button class="voice" id="registerBtn" type="button">CREATE ACCOUNT</button>
+  <button class="voice hidden" id="verifyBtn" type="button">
+    I HAVE VERIFIED MY EMAIL
+  </button>
+  <button class="voice hidden" id="resendBtn" type="button">
+    RESEND VERIFICATION EMAIL
+  </button>
 </div>
 
 <div id="appPanel" class="hidden">
-
   <h2 id="welcome"></h2>
 
   <div id="adminPanel" class="panel hidden">
@@ -101,282 +102,403 @@ button {
 
   <div class="panel">
     <h2>CAR CONTROL</h2>
-
     <button class="lock" id="lockBtn">🔒 LOCK DOORS</button>
     <button class="unlock" id="unlockBtn">🔓 UNLOCK DOORS</button>
     <button class="voice" id="voiceBtn">🎤 START VOICE</button>
     <button class="voice" id="findBtn">📍 FIND MY CAR</button>
   </div>
 
-  <div id="status">System Ready</div>
-
+  <div id="appStatus">System Ready</div>
   <button class="block" id="logoutBtn">LOGOUT</button>
 </div>
+
+<div id="status">System Ready</div>
 
 <p class="small">
 Demo interface only. Not connected to the vehicle.
 </p>
 
-<script type="module">
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
-import { initializeApp }
-from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-
-import {
- getAuth,
- createUserWithEmailAndPassword,
- signInWithEmailAndPassword,
- sendEmailVerification,
- signOut,
- onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-
-import {
- getFirestore,
- doc,
- setDoc,
- getDoc,
- collection,
- getDocs,
- updateDoc,
- serverTimestamp
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
-
+<script>
 const firebaseConfig = {
- apiKey: "AIzaSyAyC5_xjTAmSW033YOK3BShVctPtgCOtTg",
- authDomain: "praveen-car-ai.firebaseapp.com",
- projectId: "praveen-car-ai",
- storageBucket: "praveen-car-ai.firebasestorage.app",
- messagingSenderId: "784174711420",
- appId: "1:784174711420:web:b4f4fec88d877c159bfff9"
+  apiKey: "AIzaSyAyC5_xjTAmSW033YOK3BShVctPtgCOtTg",
+  authDomain: "praveen-car-ai.firebaseapp.com",
+  projectId: "praveen-car-ai",
+  storageBucket: "praveen-car-ai.firebasestorage.app",
+  messagingSenderId: "784174711420",
+  appId: "1:784174711420:web:b4f4fec88d877c159bfff9"
 };
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
 
 const ADMIN = "zalandhar007@gmail.com";
 
 const $ = id => document.getElementById(id);
 
-function status(message) {
- $("status").innerText = message;
+function showStatus(message) {
+  $("status").textContent = message;
 }
 
 function showError(error) {
- status(error.message || "Something went wrong");
+  console.error(error);
+  showStatus("Error: " + (error.message || "Please try again."));
 }
 
-$("registerBtn").onclick = async () => {
- const email = $("email").value.trim().toLowerCase();
- const password = $("password").value;
+try {
+  firebase.initializeApp(firebaseConfig);
+} catch (error) {
+  showStatus("Firebase initialization error: " + error.message);
+}
 
- if (!email || password.length < 6) {
-   status("Enter email and password (minimum 6 characters)");
-   return;
- }
+const auth = firebase.auth();
+const db = firebase.firestore();
 
- try {
-   const result = await createUserWithEmailAndPassword(
-     auth,email,password
-   );
+function getEmail() {
+  return $("email").value.trim().toLowerCase();
+}
 
-   await setDoc(doc(db,"users",result.user.uid), {
-     email: email,
-     approved: false,
-     role: "user",
-     createdAt: serverTimestamp()
-   });
+function getPassword() {
+  return $("password").value;
+}
 
-   await sendEmailVerification(result.user);
+function showLogin() {
+  $("authPanel").classList.remove("hidden");
+  $("appPanel").classList.add("hidden");
+}
 
-   status("Account created. Verify your email. Waiting for Admin approval.");
+function showApp() {
+  $("authPanel").classList.add("hidden");
+  $("appPanel").classList.remove("hidden");
+}
 
- } catch(error) {
-   showError(error);
- }
-};
+function showVerificationButtons() {
+  $("verifyBtn").classList.remove("hidden");
+  $("resendBtn").classList.remove("hidden");
+}
 
-$("loginBtn").onclick = async () => {
- const email = $("email").value.trim().toLowerCase();
- const password = $("password").value;
+function hideVerificationButtons() {
+  $("verifyBtn").classList.add("hidden");
+  $("resendBtn").classList.add("hidden");
+}
 
- try {
-   await signInWithEmailAndPassword(auth,email,password);
- } catch(error) {
-   showError(error);
- }
-};
+/* CREATE ACCOUNT */
+$("registerBtn").addEventListener("click", async function() {
+  const email = getEmail();
+  const password = getPassword();
 
-onAuthStateChanged(auth, async user => {
+  if (!email || password.length < 6) {
+    showStatus("Enter Gmail and password (minimum 6 characters).");
+    return;
+  }
 
- if (!user) {
-   $("authPanel").classList.remove("hidden");
-   $("appPanel").classList.add("hidden");
-   return;
- }
+  $("registerBtn").disabled = true;
+  showStatus("Creating your account...");
 
- try {
-   const email = user.email.toLowerCase();
-   const isAdmin = email === ADMIN;
+  try {
+    const result = await auth.createUserWithEmailAndPassword(email, password);
 
-   if (isAdmin && !user.emailVerified) {
-     $("authPanel").classList.remove("hidden");
-     $("appPanel").classList.add("hidden");
-     status("Verify Admin email first. Check your Gmail.");
-     return;
-   }
+    await db.collection("users").doc(result.user.uid).set({
+      email: email,
+      approved: false,
+      role: "user",
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
 
-   if (!isAdmin) {
-     const userDoc = await getDoc(
-       doc(db,"users",user.uid)
-     );
+    await result.user.sendEmailVerification();
 
-     if (!userDoc.exists() ||
-         userDoc.data().approved !== true) {
-       await signOut(auth);
-       status("Your account is waiting for Admin approval.");
-       return;
-     }
-   }
+    showStatus("Account created! Check your Gmail and verify your email. Admin approval is also required.");
+    showVerificationButtons();
 
-   $("authPanel").classList.add("hidden");
-   $("appPanel").classList.remove("hidden");
-   $("welcome").innerText = "Welcome " + email;
-
-   if (isAdmin) {
-     $("adminPanel").classList.remove("hidden");
-     await loadUsers();
-   } else {
-     $("adminPanel").classList.add("hidden");
-   }
-
-   status("Login successful");
-
- } catch(error) {
-   showError(error);
- }
+  } catch (error) {
+    showError(error);
+  } finally {
+    $("registerBtn").disabled = false;
+  }
 });
 
+/* LOGIN */
+$("loginBtn").addEventListener("click", async function() {
+  const email = getEmail();
+  const password = getPassword();
+
+  if (!email || !password) {
+    showStatus("Enter Gmail and password.");
+    return;
+  }
+
+  $("loginBtn").disabled = true;
+  showStatus("Logging in...");
+
+  try {
+    const result = await auth.signInWithEmailAndPassword(email, password);
+    await result.user.reload();
+
+    const user = auth.currentUser;
+    await user.getIdToken(true);
+
+    if (!user.emailVerified) {
+      showLogin();
+      showStatus("Please verify your email first. Check your Gmail.");
+      showVerificationButtons();
+      return;
+    }
+
+    await checkUserAccess(user);
+
+  } catch (error) {
+    showError(error);
+  } finally {
+    $("loginBtn").disabled = false;
+  }
+});
+
+/* VERIFY EMAIL AGAIN */
+$("verifyBtn").addEventListener("click", async function() {
+  try {
+    const user = auth.currentUser;
+
+    if (!user) {
+      showStatus("Please login first after verifying your email.");
+      return;
+    }
+
+    await user.reload();
+    await user.getIdToken(true);
+
+    if (!user.emailVerified) {
+      showStatus("Email not verified yet. Open the verification link in Gmail.");
+      return;
+    }
+
+    await checkUserAccess(user);
+
+  } catch (error) {
+    showError(error);
+  }
+});
+
+/* RESEND VERIFICATION */
+$("resendBtn").addEventListener("click", async function() {
+  try {
+    const user = auth.currentUser;
+
+    if (!user) {
+      showStatus("Login first to resend verification email.");
+      return;
+    }
+
+    await user.sendEmailVerification();
+    showStatus("Verification email sent. Check your Gmail inbox and spam folder.");
+
+  } catch (error) {
+    showError(error);
+  }
+});
+
+/* CHECK USER / ADMIN */
+async function checkUserAccess(user) {
+  try {
+    const email = (user.email || "").toLowerCase();
+    const isAdmin = email === ADMIN;
+
+    if (!user.emailVerified) {
+      showLogin();
+      showStatus("Please verify your email.");
+      showVerificationButtons();
+      return;
+    }
+
+    if (!isAdmin) {
+      const userDoc = await db.collection("users").doc(user.uid).get();
+
+      if (!userDoc.exists || userDoc.data().approved !== true) {
+        await auth.signOut();
+        showLogin();
+        showStatus("Your account is waiting for Admin approval.");
+        return;
+      }
+    }
+
+    hideVerificationButtons();
+    showApp();
+    $("welcome").textContent = "Welcome " + email;
+
+    if (isAdmin) {
+      $("adminPanel").classList.remove("hidden");
+      await loadUsers();
+    } else {
+      $("adminPanel").classList.add("hidden");
+    }
+
+    showStatus("Login successful!");
+
+  } catch (error) {
+    showError(error);
+  }
+}
+
+/* ADMIN USER LIST */
 async function loadUsers() {
- const list = $("usersList");
- list.innerHTML = "Loading...";
+  const list = $("usersList");
+  list.textContent = "Loading users...";
 
- try {
-   const snapshot = await getDocs(collection(db,"users"));
-   list.innerHTML = "";
+  try {
+    const snapshot = await db.collection("users").get();
+    list.innerHTML = "";
 
-   snapshot.forEach(item => {
-     const data = item.data();
+    snapshot.forEach(item => {
+      const data = item.data();
 
-     if (data.email === ADMIN) return;
+      if ((data.email || "").toLowerCase() === ADMIN) return;
 
-     const div = document.createElement("div");
-     div.className = "userrow";
+      const div = document.createElement("div");
+      div.className = "userrow";
 
-     const title = document.createElement("p");
-     title.textContent = data.email || item.id;
+      const name = document.createElement("p");
+      name.textContent = data.email || item.id;
 
-     const state = document.createElement("p");
-     state.textContent = data.approved ? "Approved" : "Pending / Blocked";
+      const state = document.createElement("p");
+      state.textContent = data.approved ? "Approved" : "Pending / Blocked";
 
-     const approve = document.createElement("button");
-     approve.className = "approve";
-     approve.textContent = "APPROVE USER";
-     approve.onclick = () => changeAccess(item.id,true);
+      const approve = document.createElement("button");
+      approve.className = "approve";
+      approve.textContent = "APPROVE USER";
+      approve.onclick = () => changeAccess(item.id, true);
 
-     const block = document.createElement("button");
-     block.className = "block";
-     block.textContent = "BLOCK USER";
-     block.onclick = () => changeAccess(item.id,false);
+      const block = document.createElement("button");
+      block.className = "block";
+      block.textContent = "BLOCK USER";
+      block.onclick = () => changeAccess(item.id, false);
 
-     div.append(title,state,approve,block);
-     list.appendChild(div);
-   });
+      div.append(name, state, approve, block);
+      list.appendChild(div);
+    });
 
- } catch(error) {
-   list.textContent = error.message;
- }
+    if (!list.children.length) {
+      list.textContent = "No registered users yet.";
+    }
+
+  } catch (error) {
+    list.textContent = "Admin error: " + error.message;
+  }
 }
 
-async function changeAccess(uid,approved) {
- try {
-   await updateDoc(doc(db,"users",uid), {
-     approved: approved
-   });
+/* APPROVE / BLOCK */
+async function changeAccess(uid, approved) {
+  try {
+    await db.collection("users").doc(uid).update({
+      approved: approved
+    });
 
-   status(approved ? "User approved" : "User blocked");
-   await loadUsers();
+    showStatus(approved ? "User approved." : "User blocked.");
+    await loadUsers();
 
- } catch(error) {
-   showError(error);
- }
+  } catch (error) {
+    showError(error);
+  }
 }
 
-$("logoutBtn").onclick = () => signOut(auth);
+/* LOGOUT */
+$("logoutBtn").addEventListener("click", async function() {
+  try {
+    await auth.signOut();
+    showLogin();
+    showStatus("Logged out successfully.");
+  } catch (error) {
+    showError(error);
+  }
+});
 
-$("lockBtn").onclick = () =>
- status("DEMO: Lock request received");
+/* DEMO CAR CONTROLS */
+$("lockBtn").addEventListener("click", () => {
+  $("appStatus").textContent = "DEMO: Lock request received.";
+});
 
-$("unlockBtn").onclick = () =>
- status("DEMO: Unlock request received");
+$("unlockBtn").addEventListener("click", () => {
+  $("appStatus").textContent = "DEMO: Unlock request received.";
+});
 
-$("voiceBtn").onclick = () => {
- const Speech = window.SpeechRecognition ||
-                window.webkitSpeechRecognition;
+/* VOICE */
+$("voiceBtn").addEventListener("click", function() {
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 
- if (!Speech) {
-   status("Voice not supported. Try Chrome.");
-   return;
- }
+  if (!Speech) {
+    $("appStatus").textContent = "Voice not supported. Try Chrome.";
+    return;
+  }
 
- const recognition = new Speech();
- recognition.lang = "en-US";
+  const recognition = new Speech();
+  recognition.lang = "en-US";
 
- status("Listening... Say Lock or Unlock");
+  $("appStatus").textContent = "Listening... Say Lock or Unlock.";
 
- recognition.onresult = event => {
-   const command =
-     event.results[0][0].transcript.toLowerCase();
+  recognition.onresult = function(event) {
+    const command = event.results[0][0].transcript.toLowerCase();
 
-   if (/\bunlock\b/.test(command)) {
-     status("DEMO: Unlock request received");
-   } else if (/\block\b/.test(command)) {
-     status("DEMO: Lock request received");
-   } else {
-     status("Command not recognized: " + command);
-   }
- };
+    if (command.includes("unlock")) {
+      $("appStatus").textContent = "DEMO: Unlock request received.";
+    } else if (command.includes("lock")) {
+      $("appStatus").textContent = "DEMO: Lock request received.";
+    } else {
+      $("appStatus").textContent = "Command not recognized.";
+    }
+  };
 
- recognition.onerror = () =>
-   status("Voice recognition error");
+  recognition.onerror = function() {
+    $("appStatus").textContent = "Voice recognition error.";
+  };
 
- recognition.start();
-};
+  recognition.start();
+});
 
-$("findBtn").onclick = () => {
- if (!navigator.geolocation) {
-   status("Location not supported");
-   return;
- }
+/* FIND PHONE LOCATION */
+$("findBtn").addEventListener("click", function() {
+  if (!navigator.geolocation) {
+    $("appStatus").textContent = "Location not supported.";
+    return;
+  }
 
- status("Finding your phone location...");
+  $("appStatus").textContent = "Finding your phone location...";
 
- navigator.geolocation.getCurrentPosition(
-   position => {
-     const lat = position.coords.latitude;
-     const lon = position.coords.longitude;
+  navigator.geolocation.getCurrentPosition(
+    function(position) {
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
 
-     $("status").innerHTML =
-       "Phone location found<br><a target='_blank' href='https://www.google.com/maps?q=" +
-       lat + "," + lon + "'>OPEN GOOGLE MAPS</a>";
-   },
-   () => status("Location permission denied")
- );
-};
+      const link = document.createElement("a");
+      link.href = "https://www.google.com/maps?q=" + lat + "," + lon;
+      link.target = "_blank";
+      link.textContent = "OPEN GOOGLE MAPS";
 
+      $("appStatus").textContent = "Phone location found: ";
+      $("appStatus").appendChild(link);
+    },
+    function() {
+      $("appStatus").textContent = "Location permission denied.";
+    }
+  );
+});
+
+/* KEEP LOGIN SCREEN VISIBLE ON FIRST LOAD */
+auth.onAuthStateChanged(async function(user) {
+  if (!user) {
+    showLogin();
+    return;
+  }
+
+  await user.reload();
+
+  if (user.emailVerified) {
+    await checkUserAccess(user);
+  } else {
+    showLogin();
+    showStatus("Please verify your email. Check your Gmail.");
+    showVerificationButtons();
+  }
+});
 </script>
+
 </body>
 </html>
-
-
