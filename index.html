@@ -1,76 +1,39 @@
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PRAVEEN CAR AI</title>
-<style>
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #101827;
-  color: white;
-  text-align: center;
-}
-.container {
-  max-width: 420px;
-  margin: 45px auto;
-  padding: 25px;
-}
-h1 { color: #38bdf8; }
-.car {
-  font-size: 85px;
-  margin: 25px;
-}
-button {
-  width: 100%;
-  padding: 17px;
-  margin: 10px 0;
-  border: 0;
-  border-radius: 12px;
-  font-size: 17px;
-  font-weight: bold;
-  cursor: pointer;
-}
-.lock { background: #16a34a; color: white; }
-.unlock { background: #2563eb; color: white; }
-.status {
-  background: #263449;
-  padding: 18px;
-  border-radius: 12px;
-  margin-top: 20px;
-}
-small { color: #aab8ca; }
-</style>
-</head>
-<body>
-<div class="container">
-  <h1>PRAVEEN CAR AI</h1>
-  <h3>TOYOTA GLANZA G</h3>
-  <div class="car">🚘</div>
-
-  <button class="lock" onclick="request('LOCK')">
-    🔒 LOCK DOORS
+<div style="text-align:center; margin:25px;">
+  <h2>🎙️ PRAVEEN VOICE AI</h2>
+  <button onclick="startVoice()" style="padding:15px 25px;font-size:18px;">
+    🎤 START VOICE
   </button>
-
-  <button class="unlock" onclick="request('UNLOCK')">
-    🔓 UNLOCK DOORS
-  </button>
-
-  <div class="status">
-    <h3 id="status">SYSTEM READY</h3>
-    <small id="time">Waiting for command</small>
-  </div>
-  <p><small>Demo interface — vehicle control not connected.</small></p>
+  <p id="voiceStatus">Voice control ready</p>
 </div>
 
 <script>
-function request(action) {
-  document.getElementById("status").innerText =
-    action + " REQUEST SENT";
-  document.getElementById("time").innerText =
-    new Date().toLocaleString();
+function startVoice() {
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    document.getElementById("voiceStatus").innerText =
+      "Voice recognition not supported. Try Chrome.";
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+  recognition.lang = "en-IN";
+  recognition.onresult = function(event) {
+    const command = event.results[0][0].transcript.toLowerCase();
+    document.getElementById("voiceStatus").innerText =
+      "You said: " + command;
+
+    if (command.includes("lock")) {
+      document.getElementById("voiceStatus").innerText =
+        "LOCK REQUEST SENT (DEMO)";
+    } else if (command.includes("unlock")) {
+      document.getElementById("voiceStatus").innerText =
+        "UNLOCK REQUEST SENT (DEMO)";
+    }
+  };
+
+  recognition.start();
 }
 </script>
 </body>
