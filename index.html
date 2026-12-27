@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,39 +8,67 @@
 
 <style>
 body {
-  margin: 0;
-  padding: 30px 15px;
-  background: #101820;
-  color: white;
-  font-family: Arial, sans-serif;
-  text-align: center;
+  margin:0;
+  padding:25px 15px;
+  background:#101820;
+  color:white;
+  font-family:Arial,sans-serif;
+  text-align:center;
 }
-h1 { color: #00d9ff; }
-h2 { color: #ffffff; }
+h1 {color:#00d9ff;}
+h2 {color:white;}
+input {
+  display:block;
+  width:85%;
+  max-width:300px;
+  margin:12px auto;
+  padding:14px;
+  border:0;
+  border-radius:8px;
+  font-size:16px;
+}
 button {
-  display: block;
-  width: 90%;
-  max-width: 320px;
-  margin: 18px auto;
-  padding: 17px;
-  border: none;
-  border-radius: 12px;
-  font-size: 18px;
-  font-weight: bold;
-  cursor: pointer;
+  display:block;
+  width:90%;
+  max-width:320px;
+  margin:14px auto;
+  padding:15px;
+  border:0;
+  border-radius:10px;
+  font-size:16px;
+  font-weight:bold;
+  cursor:pointer;
 }
-.lock { background: #e53935; color: white; }
-.unlock { background: #16a34a; color: white; }
-.voice { background: #00bcd4; color: #001018; }
+.primary {background:#00d9ff;color:#001018;}
+.lock {background:#e53935;color:white;}
+.unlock {background:#16a34a;color:white;}
+.voice {background:#00bcd4;color:#001018;}
+.approve {background:#16a34a;color:white;}
+.block {background:#e53935;color:white;}
+.panel {
+  max-width:380px;
+  margin:20px auto;
+  padding:15px;
+  background:#263746;
+  border-radius:12px;
+}
 #status {
-  margin: 25px auto;
-  padding: 15px;
-  max-width: 320px;
-  background: #263746;
-  border-radius: 10px;
-  font-size: 17px;
+  margin:20px auto;
+  padding:14px;
+  max-width:340px;
+  background:#263746;
+  border-radius:10px;
+  overflow-wrap:anywhere;
 }
-.small { color: #bbbbbb; font-size: 13px; }
+.small {color:#bbb;font-size:13px;}
+.hidden {display:none;}
+.userrow {
+  padding:12px;
+  margin:10px 0;
+  background:#182a38;
+  border-radius:8px;
+  overflow-wrap:anywhere;
+}
 </style>
 </head>
 
@@ -48,95 +77,306 @@ button {
 <h1>PRAVEEN CAR AI</h1>
 <h2>TOYOTA GLANZA G</h2>
 
-<button class="lock" onclick="lockCar()">🔒 LOCK DOORS</button>
+<div id="authPanel" class="panel">
+  <h2>Account Login</h2>
 
-<button class="unlock" onclick="unlockCar()">🔓 UNLOCK DOORS</button>
+  <input id="email" type="email"
+  placeholder="Enter Gmail ID">
 
-<button class="voice" onclick="startVoice()">🎤 START VOICE</button>
-<button class="voice" onclick="findMyCar()">📍 FIND MY CAR</button>
-<div id="status">System Ready</div>
+  <input id="password" type="password"
+  placeholder="Enter Password">
+
+  <button class="primary" id="loginBtn">LOGIN</button>
+  <button class="voice" id="registerBtn">CREATE ACCOUNT</button>
+</div>
+
+<div id="appPanel" class="hidden">
+
+  <h2 id="welcome"></h2>
+
+  <div id="adminPanel" class="panel hidden">
+    <h2>ADMIN CONTROL</h2>
+    <div id="usersList">Loading users...</div>
+  </div>
+
+  <div class="panel">
+    <h2>CAR CONTROL</h2>
+
+    <button class="lock" id="lockBtn">🔒 LOCK DOORS</button>
+    <button class="unlock" id="unlockBtn">🔓 UNLOCK DOORS</button>
+    <button class="voice" id="voiceBtn">🎤 START VOICE</button>
+    <button class="voice" id="findBtn">📍 FIND MY CAR</button>
+  </div>
+
+  <div id="status">System Ready</div>
+
+  <button class="block" id="logoutBtn">LOGOUT</button>
+</div>
 
 <p class="small">
 Demo interface only. Not connected to the vehicle.
 </p>
 
-<script>
-function lockCar() {
-  document.getElementById("status").innerText =
-    "DEMO: Lock request received";
+<script type="module">
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+
+import {
+ getAuth,
+ createUserWithEmailAndPassword,
+ signInWithEmailAndPassword,
+ sendEmailVerification,
+ signOut,
+ onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+import {
+ getFirestore,
+ doc,
+ setDoc,
+ getDoc,
+ collection,
+ getDocs,
+ updateDoc,
+ serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyAyC5_xjTAmSW033YOK3BShVctPtgCOtTg",
+ authDomain: "praveen-car-ai.firebaseapp.com",
+ projectId: "praveen-car-ai",
+ storageBucket: "praveen-car-ai.firebasestorage.app",
+ messagingSenderId: "784174711420",
+ appId: "1:784174711420:web:b4f4fec88d877c159bfff9"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const ADMIN = "zalandhar007@gmail.com";
+
+const $ = id => document.getElementById(id);
+
+function status(message) {
+ $("status").innerText = message;
 }
 
-function unlockCar() {
-  document.getElementById("status").innerText =
-    "DEMO: Unlock request received";
+function showError(error) {
+ status(error.message || "Something went wrong");
 }
 
-function startVoice() {
-  const SpeechRecognition =
-    window.SpeechRecognition || window.webkitSpeechRecognition;
+$("registerBtn").onclick = async () => {
+ const email = $("email").value.trim().toLowerCase();
+ const password = $("password").value;
 
-  if (!SpeechRecognition) {
-    document.getElementById("status").innerText =
-      "Voice recognition not supported. Try Chrome.";
-    return;
-  }
+ if (!email || password.length < 6) {
+   status("Enter email and password (minimum 6 characters)");
+   return;
+ }
 
-  const recognition = new SpeechRecognition();
-  recognition.lang = "en-US";
-  recognition.continuous = false;
-  recognition.interimResults = false;
+ try {
+   const result = await createUserWithEmailAndPassword(
+     auth,email,password
+   );
 
-  document.getElementById("status").innerText =
-    "Listening... Say Lock or Unlock";
+   await setDoc(doc(db,"users",result.user.uid), {
+     email: email,
+     approved: false,
+     role: "user",
+     createdAt: serverTimestamp()
+   });
 
-  recognition.onresult = function(event) {
-    const command = event.results[0][0].transcript.toLowerCase();
+   await sendEmailVerification(result.user);
 
-    if (/\bunlock\b/.test(command)) {
-      unlockCar();
-    } else if (/\block\b/.test(command)) {
-      lockCar();
-    } else {
-      document.getElementById("status").innerText =
-        "Command not recognized: " + command;
-    }
-  };
+   status("Account created. Verify your email. Waiting for Admin approval.");
 
-  recognition.onerror = function() {
-    document.getElementById("status").innerText =
-      "Voice error. Please try again.";
-  };
+ } catch(error) {
+   showError(error);
+ }
+};
 
-  recognition.start();
+$("loginBtn").onclick = async () => {
+ const email = $("email").value.trim().toLowerCase();
+ const password = $("password").value;
+
+ try {
+   await signInWithEmailAndPassword(auth,email,password);
+ } catch(error) {
+   showError(error);
+ }
+};
+
+onAuthStateChanged(auth, async user => {
+
+ if (!user) {
+   $("authPanel").classList.remove("hidden");
+   $("appPanel").classList.add("hidden");
+   return;
+ }
+
+ try {
+   const email = user.email.toLowerCase();
+   const isAdmin = email === ADMIN;
+
+   if (isAdmin && !user.emailVerified) {
+     $("authPanel").classList.remove("hidden");
+     $("appPanel").classList.add("hidden");
+     status("Verify Admin email first. Check your Gmail.");
+     return;
+   }
+
+   if (!isAdmin) {
+     const userDoc = await getDoc(
+       doc(db,"users",user.uid)
+     );
+
+     if (!userDoc.exists() ||
+         userDoc.data().approved !== true) {
+       await signOut(auth);
+       status("Your account is waiting for Admin approval.");
+       return;
+     }
+   }
+
+   $("authPanel").classList.add("hidden");
+   $("appPanel").classList.remove("hidden");
+   $("welcome").innerText = "Welcome " + email;
+
+   if (isAdmin) {
+     $("adminPanel").classList.remove("hidden");
+     await loadUsers();
+   } else {
+     $("adminPanel").classList.add("hidden");
+   }
+
+   status("Login successful");
+
+ } catch(error) {
+   showError(error);
+ }
+});
+
+async function loadUsers() {
+ const list = $("usersList");
+ list.innerHTML = "Loading...";
+
+ try {
+   const snapshot = await getDocs(collection(db,"users"));
+   list.innerHTML = "";
+
+   snapshot.forEach(item => {
+     const data = item.data();
+
+     if (data.email === ADMIN) return;
+
+     const div = document.createElement("div");
+     div.className = "userrow";
+
+     const title = document.createElement("p");
+     title.textContent = data.email || item.id;
+
+     const state = document.createElement("p");
+     state.textContent = data.approved ? "Approved" : "Pending / Blocked";
+
+     const approve = document.createElement("button");
+     approve.className = "approve";
+     approve.textContent = "APPROVE USER";
+     approve.onclick = () => changeAccess(item.id,true);
+
+     const block = document.createElement("button");
+     block.className = "block";
+     block.textContent = "BLOCK USER";
+     block.onclick = () => changeAccess(item.id,false);
+
+     div.append(title,state,approve,block);
+     list.appendChild(div);
+   });
+
+ } catch(error) {
+   list.textContent = error.message;
+ }
 }
-  function findMyCar() {
-  if (!navigator.geolocation) {
-    document.getElementById("status").innerText =
-      "Location not supported";
-    return;
-  }
 
-  document.getElementById("status").innerText =
-    "Finding your location...";
+async function changeAccess(uid,approved) {
+ try {
+   await updateDoc(doc(db,"users",uid), {
+     approved: approved
+   });
 
-  navigator.geolocation.getCurrentPosition(
-    function(position) {
-      const lat = position.coords.latitude;
-      const lon = position.coords.longitude;
+   status(approved ? "User approved" : "User blocked");
+   await loadUsers();
 
-      document.getElementById("status").innerHTML =
-        "📍 Your Location Saved<br>" +
-        "<a target='_blank' href='https://www.google.com/maps?q=" +
-        lat + "," + lon + "'>OPEN GOOGLE MAPS</a>";
-    },
-    function() {
-      document.getElementById("status").innerText =
-        "Location permission denied";
-    }
-  );
+ } catch(error) {
+   showError(error);
+ }
 }
+
+$("logoutBtn").onclick = () => signOut(auth);
+
+$("lockBtn").onclick = () =>
+ status("DEMO: Lock request received");
+
+$("unlockBtn").onclick = () =>
+ status("DEMO: Unlock request received");
+
+$("voiceBtn").onclick = () => {
+ const Speech = window.SpeechRecognition ||
+                window.webkitSpeechRecognition;
+
+ if (!Speech) {
+   status("Voice not supported. Try Chrome.");
+   return;
+ }
+
+ const recognition = new Speech();
+ recognition.lang = "en-US";
+
+ status("Listening... Say Lock or Unlock");
+
+ recognition.onresult = event => {
+   const command =
+     event.results[0][0].transcript.toLowerCase();
+
+   if (/\bunlock\b/.test(command)) {
+     status("DEMO: Unlock request received");
+   } else if (/\block\b/.test(command)) {
+     status("DEMO: Lock request received");
+   } else {
+     status("Command not recognized: " + command);
+   }
+ };
+
+ recognition.onerror = () =>
+   status("Voice recognition error");
+
+ recognition.start();
+};
+
+$("findBtn").onclick = () => {
+ if (!navigator.geolocation) {
+   status("Location not supported");
+   return;
+ }
+
+ status("Finding your phone location...");
+
+ navigator.geolocation.getCurrentPosition(
+   position => {
+     const lat = position.coords.latitude;
+     const lon = position.coords.longitude;
+
+     $("status").innerHTML =
+       "Phone location found<br><a target='_blank' href='https://www.google.com/maps?q=" +
+       lat + "," + lon + "'>OPEN GOOGLE MAPS</a>";
+   },
+   () => status("Location permission denied")
+ );
+};
+
 </script>
-
 </body>
 </html>
+
 
